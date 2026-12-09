@@ -15,13 +15,12 @@ int main(void){
   c[19]=7;assert(!menu_code_gate(c,t,2,hook,repl));c[19]=6;tests++;
   c[4]=0x40065e14;assert(!menu_code_gate(c,t,2,hook,repl));tests++;
  }
- /* Early unresolved call is rejected; late resolved call permits exactly two changes. */
+ 
  memcpy(c,orig,sizeof(c));c[24]=0x400003a4;c[26]=0x40000044;assert(!menu_code_gate(c,t,0,hook,repl));tests++;
  c[24]=t;assert(!menu_code_gate(c,t,0,hook,repl));tests++;
  c[26]=t-0x360;assert(menu_code_gate(c,t,0,hook,repl));tests++;
  c[24]=repl[2];c[25]=7;assert(menu_code_gate(c,t,1,hook,repl));tests++;
  assert(c[4]==orig[4]&&c[19]==orig[19]&&c[26]==orig[26]&&c[27]==0);tests++;
- /* Next VM entry overwrites computed table pointer with original: known mixed state. */
  c[24]=t;assert(menu_code_gate(c,t,2,hook,repl));assert(!menu_code_gate(c,t,1,hook,repl));tests+=2;
  c[25]=6;assert(menu_code_gate(c,t,0,hook,repl));tests++;
  printf("%u late-call signature and recovery checks passed\n",tests);return 0;
