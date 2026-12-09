@@ -1,7 +1,5 @@
 #ifndef ARENA_PLAN_H
 #define ARENA_PLAN_H
-/* Stock ladder list verified in MKKE.exe, 0xDEF5E8 (26 pointers).
-   Do not inject arbitrary asset IDs or alter the game's list. */
 static const char* const ladder_arenas[]={
  "bgnd_pit","bgnd_challengetower","bgnd_rooftopdawn","bgnd_armory",
  "bgnd_belltower","bgnd_rooftopday","bgnd_stgardens","bgnd_stgardensn",
@@ -11,8 +9,6 @@ static const char* const ladder_arenas[]={
  "bgnd_courtyardn","bgnd_desert","bgnd_street","bgnd_wastelands",
  "bgnd_pitday","bgnd_rooftopdusk"
 };
-/* Called after the boss planner. Use only installed stock assets; don't
-   overwrite a boss arena. Prevent an immediate repeat where possible. */
 static U32 randomize_ordinary_stages(const U8* snapshot,U8 stages[6][64],const U32 kinds[6]){
  U32 pool[26],n=0,changed_count=0;
  if(!boss_stage_ready)return 0;
