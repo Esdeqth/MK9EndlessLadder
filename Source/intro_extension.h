@@ -1,7 +1,3 @@
-/* Experimental extension of the stock AS2 ladder clip. No movie seek, no
-   GFx native detour, no resource changes. The stock setup has filled 10 rows.
-   Reuse the game's own Invoke wrapper; use its observed GFx virtual ABI for
-   typed properties. All calls are restricted to the exact ladder VM site. */
 #define EXT_DELTA 0x5a50UL
 #define EXT_PREP_DELTA 0x46d8UL
 #define EXT_LOOP_OFF 0x588cUL
