@@ -1,0 +1,36 @@
+#ifndef ELIGIBLE_ROSTER_H
+#define ELIGIBLE_ROSTER_H
+static const struct {const char* id;const char* suffixes;} eligible[]={
+  {"CHAR_Baraka","B"},
+  {"CHAR_CyberZero","C"},
+  {"CHAR_Cyrax","BC"},
+  {"CHAR_Ermac","BC"},
+  {"CHAR_FreddyKrueger",""},
+  {"CHAR_Jade","BCD"},
+  {"CHAR_Jax","B"},
+  {"CHAR_JohnnyCage","B"},
+  {"CHAR_Kabal","B"},
+  {"CHAR_Kano","B"},
+  {"CHAR_Kenshi",""},
+  {"CHAR_Kitana","BCD"},
+  {"CHAR_Kratos","B"},
+  {"CHAR_KungLao","B"},
+  {"CHAR_LiuKang","B"},
+  {"CHAR_Mileena","BDE"},
+  {"CHAR_Nightwolf","B"},
+  {"CHAR_Noob","BD"},
+  {"CHAR_QuanChi","B"},
+  {"CHAR_Raiden","B"},
+  {"CHAR_Rain",""},
+  {"CHAR_Reptile","BC"},
+  {"CHAR_Scorpion","BC"},
+  {"CHAR_Sektor","BC"},
+  {"CHAR_Sheeva","B"},
+  {"CHAR_Sindel","B"},
+  {"CHAR_Skarlet",""},
+  {"CHAR_Smoke","BD"},
+  {"CHAR_Sonya","B"},
+  {"CHAR_Stryker","B"},
+  {"CHAR_SubZero","BCF"}
+};
+#endif
