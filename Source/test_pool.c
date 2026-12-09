@@ -46,7 +46,6 @@ static U32 rng;
 static U32 random32(void){if(!rng){rng=GetTickCount()^0x9e3779b9UL;if(!rng)rng=1;}rng^=rng<<13;rng^=rng>>17;rng^=rng<<5;return rng;}
 static U32 pick(U32 n){U32 r,limit=0xffffffffUL-(0xffffffffUL%n);do{r=random32();}while(r>limit);return (r-1)%n;}
 static int exists(const char* id,char suffix){char file[128];char* p=add(file,"Asset\\");p=add(p,id);*p++='_';*p++=suffix;p=add(p,".xxx");*p=0;U32 attr=GetFileAttributesA(file);return attr!=0xffffffffUL && !(attr&0x10);}
-/* Pool contains original (A) exactly once, followed by existing allowed suffixes. */
 static U32 build_pool(const char* id,const char* variants,char* pool){U32 n=1,seen=0;pool[0]='A';for(;*variants;variants++){char c=*variants;if(c>='a'&&c<='z')c-=32;if(c<'B'||c>'Z')continue;U32 bit=1UL<<(c-'B');if(seen&bit)continue;seen|=bit;if(exists(id,c))pool[n++]=c;}pool[n]=0;return n;}
 
 static int base_exists(const char* id){char file[128];char* p=add(file,"Asset\\");p=add(p,id);p=add(p,".xxx");*p=0;U32 attr=GetFileAttributesA(file);return attr!=0xffffffffUL&&!(attr&0x10);}
