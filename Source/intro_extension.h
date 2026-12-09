@@ -17,7 +17,6 @@ static int ext_portrait(const U8* id,char out[80],const char** display){
 static double ext_shift_logo(double y,double pitch){return y-3*pitch;}
 #ifndef EXT_MODEL_ONLY
 int _fltused=0;
-/* GFxValue from engine's own SetVariable at 4d6b5a and GetVariable 4d62f7. */
 typedef struct {U32 iface,type;union {double number;U32 ptr;U32 boolean;} data;} ExtValue;
 typedef U8 (__thiscall *ExtSet)(void*,const char*,const ExtValue*,U32);
 typedef U8 (__thiscall *ExtGet)(void*,ExtValue*,const char*);
@@ -47,10 +46,6 @@ static int ext_setnum_mode(U32 movie,U32 set,const char* path,double n,U32 mode)
 static int ext_setnum(U32 movie,U32 set,const char* path,double n){return ext_setnum_mode(movie,set,path,n,0);}
 static int ext_setbool(U32 movie,U32 set,const char* path,int n,U32 sticky){ExtValue v={0};v.type=2;v.data.boolean=n?1:0;return ((ExtSet)set)((void*)movie,path,&v,sticky)!=0;}
 static int ext_settext(U32 movie,U32 set,const char* path,const char* s){unsigned short w[80];U32 n=0;while(s[n]&&n<79){w[n]=(U8)s[n];n++;}w[n]=0;ExtValue v={0};v.type=5;v.data.ptr=(U32)w;return ((ExtSet)set)((void*)movie,path,&v,0)!=0;}
-/* AS2 frame 1 declares these methods on each stock clip. Both image
-   methods explicitly access this.idleHead / this.activeHead. Duplicate
-   clips lack them in the captured run. Transfer the managed GFx object
-   within the same movie, then release only our temporary reference. */
 static int ext_copy_method(U32 movie,U32 set,U32 get,const char* src,const char* dst){
  ExtValue v={0},check={0};
  int ok=((ExtGet)get)((void*)movie,&v,src)&&v.type==0x46&&v.iface&&v.data.ptr;
@@ -78,9 +73,6 @@ static int ext_initialize_duplicate(U32 movie,U32 set,U32 get,const char* prefix
 static void ext_invoke(U32 clip,const char* method,const char* fmt,const U32* args){((ExtInvoke)0x4d6690)((void*)clip,method,fmt,args);}
 static void ext_remove(U32 clip,const char* name){char method[64];char* p=add(method,name);p=add(p,".removeMovieClip");*p=0;ext_invoke(clip,method,"",0);}
 static void ext_log(const char* tag,U32 code){char b[128];char* p=add(b,tag);p=add(p," code=");p=hex(p,code);p=add(p,"\r\n");line(b,(U32)(p-b));}
-/* Verified AS2 MovieView vtable in the shipped MKKE.exe. +5c is the
-   typed Invoke(method, result, values, count), not the variadic wrapper.
-   getDepth/swapDepths use AS2 depth = SWF depth - 0x4000. */
 typedef U8 (__thiscall *ExtTypedInvoke)(void*,const char*,ExtValue*,const ExtValue*,U32);
 static const U8 ext_typed_sig[16]={0x8b,0x44,0x24,0x10,0x8b,0x54,0x24,0x0c,0x50,0x8b,0x44,0x24,0x0c,0x52,0x8b,0x54};
 static int ext_typed(U32 movie,const char* path,ExtValue* out,const ExtValue* args,U32 n){
@@ -105,9 +97,6 @@ static int ext_swap_depth(U32 movie,const char* prefix,const char* name,int from
  int invoked=ext_typed(movie,path,&v,&a,1);ext_drop(&v);(void)invoked;
  return ext_read_depth(movie,prefix,name,&d)&&d==to;
 }
-/* Both stock resources use SWF depths 1 (backdrop), 3 (level10),
-   46 (level9). 4..6 are empty. Move only level10 and the three
-   duplicates, so the upper connector never draws over the next face. */
 #define EXT_D10 (-16381)
 static int ext_new_depth(U32 i){return EXT_D10+2-(int)i;}
 static int ext_restore_depths(U32 movie,const char* prefix){
@@ -128,9 +117,6 @@ static int ext_order_depths(U32 movie,const char* prefix){
  msg("ENDLESS_EXT_DEPTH_ORDER_VERIFIED: 13,12,11,10,9 back to front.\r\n");return 1;
 fail:ext_restore_depths(movie,prefix);return 0;
 }
-/* The red backdrop is a separate unnamed sprite at authored depth 1,
-   y=-2038, x=-216 in BOTH stock resources. Obtain that instance via
-   getInstanceAtDepth and a temporary reference, never guess its name. */
 static int ext_shift_decor(U32 movie,U32 set,U32 get,const char* prefix,double pitch){
  ExtValue v={0},empty={0};char alias[128],path[128];double x=0,y=0,now=0;int d=0;
  ext_path(alias,prefix,"__endlessTopDecor","");
@@ -159,11 +145,6 @@ static int ext_get_context(U32 vm,U32 ctx,U32 g,U32* clip,U32* movie,U32* set,U3
  *clip=ptr;return 1;
 }
 static void ext_logo_path(char dst[128],const char* prefix,const char* prop){char* p=dst;U32 n=0;while(prefix[n])n++;for(U32 i=0;i<n-7;i++)*p++=prefix[i];p=add(p,".MK_Logo.");p=add(p,prop);*p=0;}
-/* The two exact stock portrait-call preparation sites provide a read-only
-   sample of the actual string if it is in the local or pointed to by it. */
-/* The source is sprite 130/119, frame 186, MK_Logo y=-360 px.
-   The ladder's scale at this point is ~1, and its stock row pitch is 217.
-   Move the logo by three pitches in its own parent space, never seek. */
 static int ext_loop_signature(U32 base,U32 count){
  U32 a[6];const U32 expected[4]={0x10,0x02020003,0x22c,0x160};
  return ladder_preflight(base)&&readmem(base+EXT_LOOP_OFF,a,sizeof(a))&&executable_game(a[0])&&equal((U8*)(a+1),(const U8*)expected,sizeof(expected))&&a[5]==count;
@@ -185,8 +166,6 @@ static void ext_cleanup(U32 clip,U32 movie,U32 set,U32 get,const char* prefix){
   ext_restore_decor(movie,set,get,prefix);
   if(ext_depth_mask&&!ext_restore_depths(movie,prefix)){msg("ENDLESS_EXT_CLEANUP_DEFERRED: depth restore not verified.\r\n");return;}
   for(U32 i=0;i<EXT_COUNT;i++){double old;ext_path(path,prefix,ext_clips[i],"_y");if(!(ext_depth_mask&(1U<<i))&&ext_number(movie,get,path,&old)){ext_remove(clip,ext_clips[i]);removed++;}}
-  /* Restore only an actually shifted surviving logo, never change the
-     coordinate of a different (new timeline) instance. */
   double old=0;ext_logo_path(path,prefix,"_y");
   if(ext_logo_requested&&ext_number(movie,get,path,&old)&&old>ext_logo_target-1&&old<ext_logo_target+1)ext_setnum_mode(movie,set,path,-360,0);
   ext_log("ENDLESS_EXT_CLEANUP",removed);
@@ -222,19 +201,15 @@ static void ext_prepare(U32 vm,U32 ip,U32 ctx,U32 g){
   U32 args[2]={(U32)name,11000+i};ext_invoke(clip,"level10.duplicateMovieClip","%s%d",args);made=i+1;
   double y=y10-(y9-y10)*(i+1);ext_path(path,prefix,name,"_y");if(!ext_setnum(movie,set,path,y)||!ext_number(movie,get,path,&actual)||actual<y-1||actual>y+1){reason=20+i;goto rollback;}
   ext_path(path,prefix,name,"_x");if(!ext_setnum(movie,set,path,x)){reason=30+i;goto rollback;}
-  /* Only repair parent scale if needed. Child Z is initialized below. */
   ext_path(path,prefix,name,"_xscale");if(!ext_number(movie,get,path,&actual)){reason=40+i;goto rollback;}if((actual<sx-1||actual>sx+1)&&!ext_setnum(movie,set,path,sx)){reason=43+i;goto rollback;}
   ext_path(path,prefix,name,"_yscale");if(!ext_number(movie,get,path,&actual)){reason=46+i;goto rollback;}if((actual<sy-1||actual>sy+1)&&!ext_setnum(movie,set,path,sy)){reason=49+i;goto rollback;}
-  /* Stock loop will localize the name, calculate the number, and invoke
-     the stock active/idle image methods; no guessed img:// URLs. */
   char method[64];char* p=add(method,name);p=add(p,".gotoAndStop");*p=0;U32 inactive=(U32)"Inactive";ext_invoke(clip,method,"%s",&inactive);
   U32 init=ext_initialize_duplicate(movie,set,get,prefix,name);
   if(init){reason=100+i*10+init;goto rollback;}
   ext_log("ENDLESS_EXT_CARD_INIT_VERIFIED",11+i);
   char b[128];p=add(b,"ENDLESS_EXT_STOCK_CARD_PLANNED: ");p=add(p,name);p=add(p," fighter=");p=add(p,(const char*)visual_next[3+i]);p=add(p,"\r\n");line(b,(U32)(p-b));
  }
- /* Current row zero has already passed the first stock comparison.
-    Extend the UI-only comparison for the remaining rows of this call. */
+
  if(!ext_loop_signature(base,10)){reason=60;goto rollback;}
  if(!putword(base+EXT_LOOP_COUNT_OFF,13)){
   if(ext_loop_signature(base,13)&&!putword(base+EXT_LOOP_COUNT_OFF,10)){msg("ENDLESS_EXT_LOOP_WRITE_UNCERTAIN: close game.\r\n");visual_intro_rows=13;ext_loop_base=base;ext_loop_owner=m.allocation;ext_loop_vm=vm;ext_movie=movie;ext_done=1;return;}
@@ -260,7 +235,6 @@ static void ext_intro(U32 vm,U32 ip,U32 ctx,U32 g){
  if(!ext_shift_decor(movie,set,get,prefix,y9-y10))msg("ENDLESS_EXT_BACKDROP_SHIFT_REFUSED_OR_UNVERIFIED\r\n");
  ext_logo_path(path,prefix,"_y");int present=ext_number(movie,get,path,&logo);if(!present)logo=-360;
  ext_logo_target=ext_shift_logo(logo,y9-y10);
- /* Sticky, not permanent: do not affect a later stock movie instance. */
  ext_logo_requested=1;int ok=ext_setnum_mode(movie,set,path,ext_logo_target,1);
  double actual=0;
  if(ok&&ext_number(movie,get,path,&actual)&&actual>ext_logo_target-1&&actual<ext_logo_target+1)msg("ENDLESS_EXT_LOGO_SHIFT_VERIFIED\r\n");
