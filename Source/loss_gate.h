@@ -1,7 +1,7 @@
 #ifndef LOSS_GATE_H
 #define LOSS_GATE_H
-#define LOSS_ASK_DELTA 0x1130UL /* 0x26b4 + 8 - 0x158c */
-#define LOSS_LADDER_DELTA 0x2b50UL /* 0x3d2c + 8 - 0x11e4 */
+#define LOSS_ASK_DELTA 0x1130UL
+#define LOSS_LADDER_DELTA 0x2b50UL
 #define LOSS_RESPONSE_OFFSET 0x80d4UL
 static int loss_words(const U32* a,const U32* b,U32 n){for(U32 i=0;i<n;i++)if(a[i]!=b[i])return 0;return 1;}
 static U32 loss_ask_gate(U32 mode,U32 g,U32 ip,U32 next,const U32* header,const U32* code,U32 end,const U32* no){
