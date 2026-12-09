@@ -2,9 +2,6 @@
 #define DIFFICULTY_GATE_H
 #define DIFFICULTY_ADDR 0x00e89d10UL
 #define GAMEINFO_ADDR 0x00e89b70UL
-/* PlayerSelect file +2bacc: CheckForStart calls HasSelectedDifficulty.
-   OP05 copies VM+1c; OP52 negates; OP06 writes VM+1c; OP3c branches if 0.
-   Return 1 from this one call only, after the original ready check. */
 static U32 endless_level(U32 wins){return wins>=20?4:wins/5;}
 static int difficulty_gate(U32 mode,U32 gameinfo,U32 value,const U32 h[16],const U32 c[20]){
  static const U32 header[16]={1,0x638a9464,0xd2,0x36,0x11,4,0,0x25,0x1b08,0,0x5d92c,0x41d0,0x3d40,0x474,0x1b08,0};
