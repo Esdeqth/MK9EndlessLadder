@@ -1,8 +1,5 @@
 #ifndef POPUP_GATE_H
 #define POPUP_GATE_H
-/* PlayerSelect initialization: the original branch at site+0x100 can jump
-   to the stats-popup predicate at site+0x1e0. Skip only the difficulty
-   presentation block, without changing its code or any GFx assets. */
 static U32 popup_target(U32 mode,U32 variant,U32 g,U32 ip,U32 next,
  const U32 first[8],const U32 branch[4],const U32 end[4],const U32 dest[8]){
  static const U32 a[8]={0x45c280,0x15,0x024a0001,0x21,0x458ac0,0,0x024a0001,0x5c};
