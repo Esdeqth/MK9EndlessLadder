@@ -1,4 +1,3 @@
-/* Separate INI next to MKKE.exe. No edits to game saves or localization. */
 #include "record_model.h"
 static char record_path[260];
 static U32 record_loaded,record_best_wins,record_dirty;
@@ -11,8 +10,6 @@ static int record_get_path(void){
  static const char name[]="MK9EndlessRecords.ini",legacy[]="MK9EndlessTest7Records.ini";
  if(!n||n+sizeof(legacy)>sizeof(record_path))return 0;
  for(U32 i=0;i<n;i++)record_path[i]=path[i];add(record_path+n,name)[0]=0;
- /* Migrate once, without overwriting an existing new file. If renaming
-    fails, keep using the old file instead of silently resetting the record. */
  if(GetFileAttributesA(record_path)==0xffffffffUL){
   add(path+n,legacy)[0]=0;
   U32 attr=GetFileAttributesA(path);
