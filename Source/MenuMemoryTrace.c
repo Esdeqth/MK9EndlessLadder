@@ -333,7 +333,6 @@ static void secret_dispatch(U32 vm,U32 ip,U32 ctx,U32 g){
  U32 prefix[sizeof(secret_prefix_words)/sizeof(U32)],tail[sizeof(secret_false_words)/sizeof(U32)],call[7],next=0,dest=0;
  if(pending_mode!=2||!difficulty_owned||difficulty_serial!=mode_serial||result_phase||g<0x111e4||g>0x7ff00000||!ladder_preflight(g-0x11e4)||!gameinfo_import(ctx))return;
  if(!readmem(vm+8,&next,4)||!readmem(g+SECRET_PREFIX,prefix,sizeof(prefix))||!readmem(g+SECRET_TARGET,tail,sizeof(tail)))return;
- /* The arena callback has a relocated function and string operand. */
  if(!readmem(g-0x11e4+0x3650,call,sizeof(call))||call[0]!=0x4596d0||call[1]!=0x14||call[2]!=0x00d60004||call[4]!=0x18||call[6]!=0xdeadbeef||!(call[5]==0x42d||str_at(call[5],"bgnd_insert_secret_fight")))return;
  dest=secret_skip_target(pending_mode,difficulty_owned,difficulty_serial==mode_serial,result_phase,g,ip,next,prefix,tail);
  if(dest)putword(vm+8,dest);
@@ -360,8 +359,6 @@ static __declspec(noinline) void trace_native_advance(void){
  }
 
 }
-/* The opcode is shared by many scripts. Only this exact ladder IP takes the
-   slow path; preserve all CPU state and replay the displaced 6-byte load. */
 static __declspec(naked) void native_advance_hook(void){
  __asm {
   pushfd
@@ -437,10 +434,7 @@ static __declspec(naked) void native_advance_hook(void){
   jmp dword ptr [advance_resume]
  }
 }
-/* An old allocation may be reused at the SAME virtual address. In that case
-   never restore into it: retire bookkeeping only if the header is gone and
-   neither hook nor either injected table reference remains at its old site.
-   Unknown/mixed live-script states still fail closed. Keep table allocations. */
+
 static void forget_menu(void){
  changed=0;hooks_installed=0;target=target_alloc=target_owner=0;new_table=new_owner=0;
  pending_mode=active_mode=0;
@@ -503,7 +497,6 @@ static void apply_label(void){
  for(int i=0;i<7;i++)for(int j=0;j<5;j++)rows[5*i+j]=t[5*(i==2?0:(i>2?i-1:i))+j];
  rows[10]=(U32)endless_key;rows[11]=(U32)endless_desc;
  if(!WriteProcessMemory(GetCurrentProcess(),(void*)table,rows,sizeof(rows),&n)||n!=sizeof(rows)||!readmem(table,check,sizeof(check))||!equal((U8*)rows,(U8*)check,sizeof(rows))){msg("AUTO_MENU_REFUSED: table write not verified.\r\n");return;}
- /* Snapshot resolved call operands for an exact rollback. */
  for(int i=0;i<4;i++)if(!readmem(target_alloc+patch_off[i],&old_values[i],4)){msg("AUTO_MENU_REFUSED: operand snapshot failed.\r\n");return;}
  if(old_values[0]!=0x400003a4||old_values[1]!=6||old_values[2]!=target||old_values[3]!=6){msg("AUTO_MENU_REFUSED: operand snapshot mismatch.\r\n");return;}
  msg("AUTO_MENU_CALL_READY: original VM computed both pointers; only call table and row count will change.\r\n");
@@ -515,8 +508,6 @@ static void apply_label(void){
 }
 static int readable(MBI* m){U32 p=m->protect&0xff;return m->state==0x1000&&!(m->protect&0x100)&&(p==2||p==4||p==8||p==0x20||p==0x40||p==0x80);}
 static int valid_char(const U8* p){const char* pref="CHAR_";for(int i=0;i<5;i++){U8 c=p[i];if(c>='a'&&c<='z')c-=32;if(c!=(U8)pref[i])return 0;}for(int i=5;i<64;i++){U8 c=p[i];if(!c)return i>5;if(!((c>='a'&&c<='z')||(c>='A'&&c<='Z')||(c>='0'&&c<='9')||c=='_'))return 0;}return 0;}
-/* Hook the final script call, after the engine has resolved its operands.
-   Never change the two earlier setup instructions. */
 static int menu_hook_words(U32 base,int mixed){
  U32 a[7],b[7],c[4];
  const U32 ea[6]={0,0x07370004,0x14,0x400006d8,0x400006e4,0x14};
@@ -543,7 +534,6 @@ static __declspec(noinline) void trace_menu_open(void){
  const char* why=menu_candidate_failure(base);if(why)return;
  owner=menu_storage(base);if(!owner)return;
  if(changed&&base==target_alloc&&owner!=target_owner){forget_menu();msg("AUTO_MENU_RESET: same script address, new allocation; no writes.\r\n");}
- /* This is an actual offline FIGHT -> 1 PLAYER entry, not a stale scan. */
  difficulty_release();
  pending_mode=active_mode=0;mode_serial++;
  if(changed&&base==target_alloc&&codecheck(1)&&hooks_installed){
@@ -557,9 +547,6 @@ static __declspec(noinline) void trace_menu_open(void){
  msg("AUTO_MENU_VM_ENTRY\r\n");apply_label();
 }
 #include "boss_results_gate.h"
-/* Reuse the OP_03E entry hook. No persistent script modifications.
-   Preserve the caller's already-advanced IP and condition, and do not
-   intercept the private cross-context loss results stream (OP_040). */
 static __declspec(noinline) int try_menu_skip(void){
  U32 vm=0,ip=0,ctx=0,g=0;
  if(!readmem(0xe39df4,&vm,4)||!vm||!readmem(vm+0x3c,&ip,4)||!readmem(0xe39df8,&ctx,4)||!ctx||!readmem(ctx+0x84,&g,4))return 0;
@@ -571,9 +558,7 @@ static __declspec(noinline) int try_menu_skip(void){
  }
  msg("ENDLESS_BOSS_STOCK_RESULTS_SKIPPED: round_over call only; no completion reward prefix.\r\n");return 1;
 }
-/* Native opcode dispatch: only take the slow path when the VM IP is exactly
-   global+0x45f4. The complete header/bytecode/row checks remain in C.
-   Replay the five displaced bytes on every path. Preserve CPU state. */
+
 static __declspec(naked) void menu_open_hook(void){
  __asm {
   pushfd
@@ -655,8 +640,6 @@ static __declspec(naked) void menu_open_hook(void){
  }
 }
 #include "native_gate.h"
-/* Exact executable signature, aligned atomic eight-byte exchange preserving
-   the next instruction. Install at DLL process attach, before worker scans. */
 static int exchange8(U32 site,U32 oldlo,U32 oldhi,U32 newlo,U32 newhi){
  U8 ok;
  __asm {push ebx}
@@ -713,6 +696,5 @@ static void install_visual(void){
  visual_pos_status=install_visual_hook(0x458b00,(U32)visual_pos_hook,7,ptrsig);
  if(visual_pos_status==5)visual_num_status=install_visual_hook(0x458cb0,(U32)visual_num_hook,5,numsig);
 }
-/* Preserve module lifetime without a polling/debug worker. */
 static U32 __stdcall worker(void* unused){(void)unused;void* pin=0;GetModuleHandleExA(5,(const char*)worker,&pin);return 0;}
 int __stdcall DllMain(void* module,U32 reason,void* reserved){(void)module;(void)reserved;if(reason==1){native_menu_status=install_native_menu();if(native_menu_status==5)native_advance_status=install_native_advance();if(native_advance_status==5)install_visual();HANDLE t=CreateThread(0,0,worker,0,0,0);if(t)CloseHandle(t);}return 1;}
