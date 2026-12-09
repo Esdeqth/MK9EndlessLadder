@@ -1,10 +1,5 @@
 #ifndef BOSS_LOADING_GATE_H
 #define BOSS_LOADING_GATE_H
-/* ladder.mko: ladder_determine_if_showing_versus_screen.
-   Stock position > 7 takes the assignment of zero (no VS portraits).
-   The two branches begin with identical OP_04C operands. After the ordinary
-   OP_04C has been dispatched, resume at the next stock boss instruction.
-   No physical position, player, resource path or script bytes are changed. */
 #define BOSS_LOADING_SITE 0x3464U
 #define BOSS_LOADING_SIGNATURE 0x33c4U
 #define BOSS_LOADING_NEXT 0x3470U
