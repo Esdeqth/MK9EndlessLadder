@@ -1,6 +1,5 @@
 #ifndef BOSS_GATE_H
 #define BOSS_GATE_H
-/* 0 normal, 1 Shang Tsung, 2 Goro/Kintaro, 3 Shao Kahn. */
 static U32 boss_kind(U32 fight){if(!fight||fight%10)return 0;U32 r=fight%30;return r==10?1:r==20?2:3;}
 static U32 boss_slot(U32 kind){return kind?kind+6:0;}
 static int field_matches(const U8* field,const char* text){U32 i=0;for(;i<64&&text[i];i++)if(folded(field[i])!=folded((U8)text[i]))return 0;return i<64&&!field[i];}
