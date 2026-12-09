@@ -1,7 +1,5 @@
 #ifndef SECRET_GATE_H
 #define SECRET_GATE_H
-/* Stock ladder.mko p_ladder_loop: skip bgnd_insert_secret_fight and
-   take its existing false-result branch. No global secret conditions edited. */
 #define SECRET_SITE 0x23a4UL
 #define SECRET_NEXT 0x23b0UL
 #define SECRET_TARGET 0x24fcUL
