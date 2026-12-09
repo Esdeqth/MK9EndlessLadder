@@ -23,7 +23,6 @@ typedef struct {U32 base,allocation,allocProtect,size,state,protect,type;} MBI;
 static U8 buf[65536+120];
 static char* add(char* p,const char* s){while(*s)*p++=*s++;return p;}
 static char* hex(char* p,U32 n){static const char d[]="0123456789ABCDEF";p=add(p,"0x");for(int i=28;i>=0;i-=4)*p++=d[(n>>i)&15];return p;}
-/* Release build: no diagnostic output or log file creation. */
 #define line(b,len) ((void)0)
 #define msg(s) ((void)0)
 static int readmem(U32 a,void* out,U32 n){U32 r=0;return a>=0x10000&&ReadProcessMemory(GetCurrentProcess(),(void*)a,out,n,&r)&&r==n;}
@@ -76,8 +75,6 @@ static U32 boss_stage_ready;
 static const char* mode_name(U32 mode){return mode==2?"ENDLESS_LADDER":mode==1?"LADDER":"UNKNOWN";}
 
 #include "storage_gate.h"
-/* A script may be embedded inside an engine heap allocation. Require all
-   touched ranges to be committed RW, in the SAME allocation as its header. */
 static int menu_range(U32 addr,U32 size,U32 owner){
  MBI m;return VirtualQuery((void*)addr,&m,sizeof(m))==sizeof(m)&&storage_range(addr,size,owner,m.base,m.size,m.allocation,m.state,m.protect);
 }
@@ -90,7 +87,6 @@ static U32 menu_storage(U32 base){
 }
 static int writable_target_at(U32 base){U8 h[64];return menu_storage(base)&&readmem(base,h,64)&&equal(h,header_sig,64);}
 static int putword(U32 addr,U32 v){U32 n=0,after=0;return WriteProcessMemory(GetCurrentProcess(),(void*)addr,&v,4,&n)&&n==4&&readmem(addr,&after,4)&&after==v;}
-/* Verified GameInfo field, used by PlayerSelect and native AI. No save-file writes. */
 static int read_difficulty(U32* v){MBI m;return VirtualQuery((void*)DIFFICULTY_ADDR,&m,sizeof(m))==sizeof(m)&&m.allocation==0x400000&&m.state==0x1000&&(m.protect==4||m.protect==8)&&readmem(DIFFICULTY_ADDR,v,4)&&*v<=4;}
 static int gameinfo_import(U32 ctx){U32 ext=0,obj=0;return readmem(ctx+0xa0,&ext,4)&&ext&&readmem(ext+8,&obj,4)&&obj==GAMEINFO_ADDR;}
 static void difficulty_report(const char* tag,U32 wins,U32 level){char b[160];char* q=add(b,tag);q=add(q," wins=");q=hex(q,wins);q=add(q," level=");q=hex(q,level);q=add(q,"\r\n");line(b,(U32)(q-b));}
@@ -109,11 +105,6 @@ static void difficulty_advance(U32 wins){
  if(now!=desired&&!putword(DIFFICULTY_ADDR,desired)){msg("ENDLESS_DIFFICULTY_WRITE_FAILED.\r\n");return;}
  difficulty_last=desired;difficulty_report("ENDLESS_DIFFICULTY_ADVANCED",wins,desired);
 }
-/* The initial PlayerSelect branch calls ShowLadderDifficultyPopup and
-   plays BuildOnToDisable even when CheckForStart later bypasses the popup.
-   VM dispatcher 0x45c9d3..0x45ca08 advances VM+8 before calling opcode.
-   Reuse the original conditional branch's destination (stats predicate).
-   This skips only the difficulty presentation block, no persistent edits. */
 static int try_hide_difficulty_popup(U32 vm,U32 ip,U32 ctx,U32 g){
  U32 variant=ip==g+0xab68?1:ip==g+0xacd0?2:0;
  if(!variant||pending_mode!=2||native_advance_status!=5)return 0;
@@ -133,14 +124,11 @@ static int try_hide_difficulty_popup(U32 vm,U32 ip,U32 ctx,U32 g){
  U32 target=popup_target(pending_mode,variant,g,ip,next,first,branch,end,dest);
  if(!target){msg("ENDLESS_DIFFICULTY_POPUP_REFUSED: instruction or VM next-IP mismatch.\r\n");return 0;}
  if(!putword(vm+8,target)){
-  /* Do not suppress the original call unless the next instruction was changed.
-     If the write happened despite a failed readback, verify before returning. */
   U32 check=0;if(!readmem(vm+8,&check,4)||check!=target){msg("ENDLESS_DIFFICULTY_POPUP_WRITE_FAILED.\r\n");return 0;}
  }
  msg("ENDLESS_DIFFICULTY_POPUP_SKIPPED: original stats branch preserved.\r\n");return 1;
 }
-/* The original caller reads VM+1c immediately, then negates it to decide
-   whether to return. Bypass only this exact verified call in ENDLESS mode. */
+
 static __declspec(noinline) int try_auto_difficulty(void){
  U32 vm=0,ip=0,ctx=0,g=0,level=0,h[16],c[20];
  if(pending_mode!=2||native_advance_status!=5||!readmem(0x00e39df4,&vm,4)||!vm||!readmem(vm+0x3c,&ip,4)||!readmem(0x00e39df8,&ctx,4)||!ctx||!readmem(ctx+0x84,&g,4)||g<0x176c8||g>0x7ff00000)return 0;
@@ -157,8 +145,7 @@ static __declspec(noinline) int try_auto_difficulty(void){
  difficulty_owned=1;difficulty_serial=mode_serial;difficulty_previous=level;difficulty_last=0;difficulty_ai_logged=0xffffffffUL;
  difficulty_report("ENDLESS_DIFFICULTY_AUTO_SELECTED",0,0);return 1;
 }
-/* E798 and E7D4 are original VM setup operands; E7D4 is a destination index.
-   Only E7E8 (resolved call table) and E7EC (call count) may be written. */
+
 #include "menu_gate.h"
 static int codecheck_at(U32 base,int patched){
  U32 t=base+0xa590; U32 c[29]; if(!writable_target_at(base)||!readmem(base+0xe788,c,sizeof(c)))return 0;
@@ -176,8 +163,6 @@ static U32 allocate_table(U32 global){
 }
 static void report_patch(const char* label){char b[256];char* q=add(b,label);q=add(q," table=");q=hex(q,new_table);q=add(q," call_count=7; original_setup_unchanged\r\n");line(b,(U32)(q-b));}
 static int restore_words(void){int ok=1;for(int i=3;i>=2;i--)if(!putword(target_alloc+patch_off[i],old_values[i]))ok=0;return ok&&codecheck(0);}
-/* Read the live menu globals at exact VM instructions, not on keyboard input.
-   No game mode state or opponent data is changed. */
 static void selection_report(const char* event,int vm){
  U32 global=target-0x3a4, ctx=0, ctxglobal=0, fields[4]={0}, row[5]={0};
  if(!target||!readmem(global+0x6d8,fields,sizeof(fields)))return;
@@ -215,13 +200,11 @@ static void ladder_event(const char* ev,U32 mode){
 static __declspec(noinline) void trace_init(void){active_mode=pending_mode;pending_mode=0;ladder_event("LADDER_INIT",active_mode);}
 static int putbytes(U32 addr,const U8* bytes,U32 n){U8 after[64];U32 written=0;return n<=64&&WriteProcessMemory(GetCurrentProcess(),(void*)addr,bytes,n,&written)&&written==n&&readmem(addr,after,n)&&equal(after,bytes,n);}
 static int restore_field(U32 addr,const U8* before,const U8* replacement){U8 now[64];if(!readmem(addr,now,64))return 0;if(equal(now,before,64))return 1;if(!equal(now,replacement,64))return 0;return putbytes(addr,before,64);}
-/* Known registered roster IDs and default variants from the previously tested costume plugin. */
 #include "eligible_roster.h"
 static U32 rng;
 static U32 random32(void){if(!rng){rng=GetTickCount()^0x9e3779b9UL;if(!rng)rng=1;}rng^=rng<<13;rng^=rng>>17;rng^=rng<<5;return rng;}
 static U32 pick(U32 n){U32 r,limit=0xffffffffUL-(0xffffffffUL%n);do{r=random32();}while(r>limit);return (r-1)%n;}
 static int exists(const char* id,char suffix){char file[128];char* p=add(file,"Asset\\");p=add(p,id);*p++='_';*p++=suffix;p=add(p,".xxx");*p=0;U32 attr=GetFileAttributesA(file);return attr!=0xffffffffUL && !(attr&0x10);}
-/* Pool contains original (A) exactly once, followed by existing allowed suffixes. */
 static U32 build_pool(const char* id,const char* variants,char* pool){U32 n=1,seen=0;pool[0]='A';for(;*variants;variants++){char c=*variants;if(c>='a'&&c<='z')c-=32;if(c<'B'||c>'Z')continue;U32 bit=1UL<<(c-'B');if(seen&bit)continue;seen|=bit;if(exists(id,c))pool[n++]=c;}pool[n]=0;return n;}
 
 static int base_exists(const char* id){char file[128];char* p=add(file,"Asset\\");p=add(p,id);p=add(p,".xxx");*p=0;U32 attr=GetFileAttributesA(file);return attr!=0xffffffffUL&&!(attr&0x10);}
@@ -243,8 +226,7 @@ static int build_next_block(const U8* snapshot,U8 next[6][64]){
  }
  return 1;
 }
-/* Keep original ordinary stage rotation, copy boss arena and name from
-   stock templates 7..9, never enter final index 9 in Endless. */
+
 #include "boss_plan.h"
 #include "arena_plan.h"
 #include "visual_runtime.h"
@@ -302,8 +284,7 @@ static void loss_report(const char* tag){
  U32 wins=cycle_serial==mode_serial?cycle_wins:0;
  char b[160];char* q=add(b,tag);q=add(q," wins=");q=hex(q,wins);q=add(q," defeated_on=");q=hex(q,test_floor(wins+1));q=add(q,"\r\n");line(b,(U32)(q-b));
 }
-/* Verified native table 3AEA: reset, setter and getter of a single DWORD.
-   No new machine-code hook. Never touches the response in other modes. */
+
 static int loss_response_preflight(U32* old){
  U32 a=GAMEINFO_ADDR+LOSS_RESPONSE_OFFSET,table[3];MBI m;
  const U32 expected[3]={0x8d3b60,0x8e3ce0,0x8e3cb0};
@@ -330,8 +311,6 @@ static void loss_dispatch(U32 vm,U32 ip,U32 ctx,U32 g){
   if(g<0x111e4||g>0x7ff00000)return;base=g-0x11e4;
   U32 c[33],d[3],a[6];
   if(!ladder_preflight(base)||VirtualQuery((void*)base,&m,sizeof(m))!=sizeof(m)||!(owner=m.allocation)||!menu_range(base+0x3d2c,sizeof(c),owner)||!menu_range(base+0x3e38,sizeof(d),owner)||!menu_range(base+0x3ea8,sizeof(a),owner)||!readmem(base+0x3d2c,c,sizeof(c))||!readmem(base+0x3e38,d,sizeof(d))||!readmem(base+0x3ea8,a,sizeof(a))||!loss_ladder_gate(pending_mode,g,ip,next,c,d,a))return;
-  /* The zero-result switch case is the stock cleanup -> StartMainMenu.
-     Accept known relative operands or exact relocated strings only. */
   if(!((a[4]==0x4dd&&a[5]==0x4ed)||(str_at(a[4],"MainMenu.mko")&&str_at(a[5],"StartMainMenu"))))return;
   if(!putword(GAMEINFO_ADDR+LOSS_RESPONSE_OFFSET,0)){msg("ENDLESS_LOSS_EXIT_REFUSED: response write not verified.\r\n");return;}
   if(loss_exit_serial!=mode_serial){loss_exit_serial=mode_serial;loss_report("ENDLESS_LOSS_EXIT: original main menu branch");if(loss_serial==mode_serial&&(cycle_serial!=mode_serial||!cycle_fault)){record_finish(cycle_serial==mode_serial?cycle_wins:0);result_probe(vm,ctx,g);}}
