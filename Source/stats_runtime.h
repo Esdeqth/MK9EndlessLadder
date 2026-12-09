@@ -39,8 +39,6 @@ static void stats_dispatch(U32 vm,U32 ip,U32 ctx,U32 g){
  if(!ext_settext(movie,set,label,"WINS / BEST:")||!ext_settext(movie,set,value,display)){
   ((ExtSet)set)((void*)movie,label,&oldlabel,0);((ExtSet)set)((void*)movie,value,&oldvalue,0);stats_refuse(6);goto done;
  }
- /* Only the label helper is skipped, after both replacement setters report
-    success. Original value and label restored if the return change fails. */
  if(!putword(vm+8,dest)){
   U32 check=0;if(!readmem(vm+8,&check,4)||check!=dest){((ExtSet)set)((void*)movie,label,&oldlabel,0);((ExtSet)set)((void*)movie,value,&oldvalue,0);stats_refuse(7);goto done;}
  }
