@@ -36,7 +36,6 @@ int main(void){
    else if(f>=7&&((f+1)%10==0))assert(!memcmp(p+64,"CHAR_BOSS_",10));
   }
   assert(!memcmp(expected[wins],game+ROW_OFFSET+pos*ROW_BYTES,128));
-  /* Arena cog uses visual row, not physical slot. Verify both images. */
   for(U32 i=0;i<13;i++)assert(visual_arena_row(wins,i)==(i==view_pos(wins)||(wins>0&&i==view_pos(wins)-1)));
   assert(!memcmp(visual_shadow+ROW_OFFSET+view_pos(wins)*ROW_BYTES,game+ROW_OFFSET+pos*ROW_BYTES,64));
   if(wins)assert(!memcmp(visual_shadow+ROW_OFFSET+(view_pos(wins)-1)*ROW_BYTES,expected[wins-1],64));
