@@ -1,8 +1,5 @@
 #ifndef BOSS_RESULTS_GATE_H
 #define BOSS_RESULTS_GATE_H
-/* round_over -> show_ladder_end_stats (function index 0x4b).
-   VM has already set next IP to the following OP_04C before OP_03E runs.
-   Skip this one void call, not the callee or other calls to it. */
 #define BOSS_RESULTS_DELTA 0x81b4UL
 #define BOSS_RESULTS_SITE 0xba90UL
 static int boss_results_gate(U32 mode,U32 phase,U32 owned,U32 serial_match,U32 base,U32 ip,U32 next,const U32* h,const U32* c,const U32* fn,U32 player){
