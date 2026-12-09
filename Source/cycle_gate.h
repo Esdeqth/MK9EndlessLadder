@@ -1,7 +1,5 @@
 #ifndef CYCLE_GATE_H
 #define CYCLE_GATE_H
-/* Retain the game's first seven ordinary fights. Refill slots 1..6 on
-   each later boundary, keeping slot 0 and all three boss slots untouched. */
 static U32 cycle_action(U32 mode,U32 pos,U32 started,U32 expected,U32 fault){
  if(mode!=2||fault||pos>6||(!started&&pos!=0)||(started&&pos!=expected))return 0;
  return pos==6?2:1;
