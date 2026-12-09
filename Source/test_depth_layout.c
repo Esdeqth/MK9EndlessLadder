@@ -1,6 +1,5 @@
 #include <assert.h>
 #include <stdio.h>
-/* Exact depths of the stock timeline verified in both .xxx files. */
 int main(void){
  int backdrop=1,ten=3,nine=46,depth[3]={27384,27385,27386};
  int target[3]={5,4,3};
