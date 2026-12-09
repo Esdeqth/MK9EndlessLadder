@@ -1,9 +1,6 @@
 #include "results_call_gate.h"
 #include "results_screen_gate.h"
 #include "result_accept_gate.h"
-/* Guarded private instruction stream, based on the verified pre2 return test.
-   Native cross-context call prepares the original frame. Redirect its first
-   instruction BEFORE control returns to VM dispatch, bypassing reward prefix. */
 static U32 result_thunk[10],result_vm,result_caller,result_callee,result_callee_id,result_return,result_serial,result_phase,result_condition,result_frame[4];
 static U32 result_base,result_descriptor,result_player,result_wins,result_best,result_ui_done;
 static U32 result_accept_site,result_accept_armed,result_accept_logged,result_accept_installed;
@@ -21,8 +18,6 @@ static int result_preflight(U32 vm,U32 ctx,U32 dest,U32 base,U32 entry,U32 playe
  if(!gameinfo_import(ctx)||!gameinfo_import(dest)||!result_native_ok()||!readmem(entry,fn,sizeof(fn))||!readmem(base+RESULT_ENTRY_OFF,start,sizeof(start))||!readmem(base+RESULT_POST_OFF,post,sizeof(post))||!readmem(base+RESULT_END_OFF,&end,4)||!result_screen_gate(fn,start,post,end,base)){msg("RESULTS_PREFLIGHT_SIGNATURE_FAILED\r\n");return 0;}
  if(!readmem(vm+8,v,sizeof(v))||v[9]!=1||!result_stack_gate(v[1],v[2],v[3],v[4],v[17],RESULT_FRAME_BYTES)||VirtualQuery((void*)v[3],&m,sizeof(m))!=sizeof(m)||!menu_range(v[3],RESULT_FRAME_BYTES,m.allocation)){msg("RESULTS_PREFLIGHT_STACK_FAILED\r\n");return 0;}
  if(VirtualQuery((void*)(vm+8),&m,sizeof(m))!=sizeof(m)||!menu_range(vm+8,4,m.allocation)){msg("RESULTS_PREFLIGHT_VM_FAILED\r\n");return 0;}
- /* GameInfo player at +80f4 is read by the stock ladder before cleanup;
-    B40/B44 are also used by the stock results input/cleanup sequence. */
  if(!readmem(GAMEINFO_ADDR+0x80f4,&current,4)||!player||current!=player||!readmem(player+0xb40,&a,4)||!a||!readmem(a+4,&t,4)||!readmem(player+0xb44,&b,4)||(b&&!readmem(b+4,&t,4))){msg("RESULTS_PREFLIGHT_PLAYER_FAILED\r\n");return 0;}
  return 1;
 }
@@ -36,9 +31,6 @@ static void __cdecl result_call_prepare(void){
  result_condition=v[5];result_frame[0]=v[2];result_frame[1]=v[3];result_frame[2]=v[4];result_frame[3]=v[10];result_phase=2;
  msg("RESULTS_SCREEN_ENTER: preparing stock one-argument frame.\r\n");
  ((void (__cdecl *)(void))0x45c1f0)();
- /* No VM instruction executes during the native call. The same VM's next
-    IP was validated writable before the synchronous call. Never run the
-    reward prefix, even if the new frame verification fails. */
  U32 now=*(volatile U32*)0xe39df4,live=*(volatile U32*)0xe39df8;
  if(now==vm&&live==result_callee){
   U32 next=*(volatile U32*)(vm+8),desc=*(volatile U32*)(vm+0x30),loc=*(volatile U32*)(vm+0x10),arg=0;
@@ -71,9 +63,6 @@ static void result_try_call(U32 vm,U32 ctx,U32 dest,U32 base,U32 functions){
  if(!putword(vm+8,(U32)result_thunk)){U32 now=0;if(!readmem(vm+8,&now,4)||now!=(U32)result_thunk){result_phase=0;msg("RESULTS_SCREEN_REFUSED: next IP not verified.\r\n");return;}}
  msg("RESULTS_SCREEN_ARMED: original OP_04C then private result stream.\r\n");
 }
-/* The stock screen has already initialized all row handles at this site.
-   Keep its accurate native rows; replace only matches-lost, koins and final
-   row, then bypass the stock title assignment and preserve the original Accept label and animation. */
 static int result_movie(U32 ptr,U32* movie,U32* set,U32* get,char prefix[96]){
  U32 vt=0,fn=0,path=0,plen=0,root=0,mvt=0;char s[96];
  if(!ptr||!ext_signature(0x4d65b0,ext_root_sig)||!ext_signature(0xa63b70,ext_rel_sig)||!readmem(ptr,&vt,4)||vt<0x00c00000||vt>=0x00de0000||!readmem(vt,&fn,4)||!executable_game(fn)||!readmem(ptr+8,&path,4)||!readmem(ptr+0xc,&plen,4)||!plen||!ext_text(path,s))return 0;
@@ -83,8 +72,6 @@ static int result_movie(U32 ptr,U32* movie,U32* set,U32* get,char prefix[96]){
  root=(U32)((ExtRoot)0x4d65b0)((void*)ptr);
  return root&&readmem(root+0x58,movie,4)&&*movie&&readmem(*movie,&mvt,4)&&mvt==0xd92ba8&&readmem(mvt+0x40,set,4)&&readmem(mvt+0x44,get,4)&&*set==0xac7810&&*get==0xab7b90&&executable_game(*set)&&executable_game(*get);
 }
-/* Scoped fallback only in the stock results wait loop. No hotkey thread,
-   no renderer hook and no writes to the controller state. */
 typedef short (__stdcall *ResultKey)(int);
 typedef void* (__stdcall *ResultForeground)(void);
 typedef U32 (__stdcall *ResultWindowPid)(void*,U32*);
@@ -102,7 +89,6 @@ static int result_accept_disarm(void){
  result_accept_installed=0;return 1;
 }
 static void __cdecl result_accept_wait(void){
- /* Native OP_006 must run first, preserving native controller behavior. */
  ((void (__cdecl *)(void))0x458ae0)();
  U32 vm=0,ctx=0,v[18],words[8],cond=0;
  if(!result_accept_installed||result_phase!=2||result_serial!=mode_serial||pending_mode!=2||!readmem(0xe39df4,&vm,4)||vm!=result_vm||!readmem(0xe39df8,&ctx,4)||ctx!=result_callee||!readmem(vm+8,v,sizeof(v))||v[0]!=result_accept_site+16||v[13]!=result_accept_site+8||v[10]!=result_descriptor||!readmem(result_accept_site,words,sizeof(words))||!result_accept_gate(words,result_accept_installed))return;
@@ -117,8 +103,6 @@ static void __cdecl result_accept_wait(void){
    if(!result_pad(i,&st)){U32 bit=2UL<<i;available|=bit;if(st.buttons&0x1000)down|=bit;}}
  }
  if(result_accept_edge(&result_accept_armed,available,down,foreground)){
-  /* OP_03C jumps to the original cleanup on zero. Restore the exact
-     opcode before releasing the loop; do not jump over stock cleanup. */
   if(putword(vm+0x1c,0)){result_accept_disarm();msg("RESULTS_ACCEPT_FALLBACK: original cleanup.\r\n");}
   else msg("RESULTS_ACCEPT_FALLBACK_REFUSED\r\n");
  }
@@ -135,9 +119,6 @@ static int result_arm_accept(void){
  if(!putword(site,result_accept_installed)){U32 actual=0;if(!readmem(site,&actual,4)||actual!=result_accept_installed){result_accept_installed=0;msg("RESULTS_ACCEPT_ARM_REFUSED: write.\r\n");return 0;}}
  msg("RESULTS_ACCEPT_ARMED: scoped Enter / A fallback.\r\n");return 1;
 }
-/* Keep the stock UI initialization and call the existing cross-script
-   fade routine, rather than altering the renderer or GFx timeline.
-   Native OP_03F saves a return address pointing at our callback. */
 static void __cdecl result_fade_done(void){
  U32 vm=0,ctx=0,v[18];
  if(!readmem(0xe39df4,&vm,4)||vm!=result_vm||!readmem(vm+8,v,sizeof(v))||v[13]!=(U32)&result_fade_stream[9])return;
