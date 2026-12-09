@@ -1,5 +1,3 @@
-/* MK9 Endless Ladder 1.0.1: automatic menu, cycle, difficulty and popup suppression, Windows x86.
-   Offline; ordinary slots 1..6 recycled in blocks. */
 typedef unsigned long U32; typedef unsigned char U8; typedef void* HANDLE;
 #define API(ret,name,args) __declspec(dllimport) ret __stdcall name args __asm__("_" #name)
 API(void*,GetModuleHandleA,(const char*));
