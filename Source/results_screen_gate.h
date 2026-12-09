@@ -18,8 +18,6 @@ static int result_screen_gate(const U32* fn,const U32* start,const U32* post,U32
 static int result_ui_gate(const U32* code,U32 next,U32 base,const U32* prompt){
  return code[0]==0x459910&&code[1]==0&&code[2]==0x0f680002&&code[3]==0x6c&&code[4]==0x58&&next==base+RESULT_UI_OFF+20&&prompt[0]==0x4596d0&&prompt[1]==0x15&&prompt[2]==0x0f6e0004&&prompt[5]==prompt[6]&&prompt[5]!=0;
 }
-/* Original gamelogic call at file 0x6cf0: fade_from_black(1, .03f, 0).
-   Native OP_03F resolves import #10 and takes three literal arguments. */
 #define RESULT_FADE_CALL_OFF 0x6cf0UL
 #define RESULT_FADE_STACK_RESERVE 0x300UL
 static int result_fade_gate(const U32* call,const U32* import){
